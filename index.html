@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROFE TRABAJO - Red Social Educativa</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React y ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel para compilar JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons (Versión UMD explícita para evitar errores de módulos) -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC;
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Configuración para forzar a Babel a utilizar el runtime clásico de React (React.createElement) -->
+    <script>
+        if (window.Babel) {
+            Babel.registerPreset('react-classic', {
+                presets: [
+                    [Babel.availablePresets['react'], { runtime: 'classic' }]
+                ]
+            });
+        }
+    </script>
+
+    <!-- Usamos el preset react-classic que definimos arriba -->
+    <script type="text/babel" data-presets="react-classic">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ADAPTACIÓN DE ÍCONOS PARA HTML ---
+        const Icon = ({ name, className }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                const iconNameStr = name.charAt(0).toLowerCase() + name.slice(1);
+                const iconData = lucide.icons[name] || lucide.icons[iconNameStr];
+                
+                if (ref.current && iconData) {
+                    ref.current.innerHTML = '';
+                    const svg = lucide.createElement(iconData);
+                    if (className) {
+                        className.trim().split(/\s+/).forEach(cls => {
+                            if (cls) svg.classList.add(cls);
+                        });
+                    }
+                    ref.current.appendChild(svg);
+                }
+            }, [name, className]);
+            return <span ref={ref} className="inline-flex items-center justify-center"></span>;
+        };
+
+        const Briefcase = (p) => <Icon name="Briefcase" {...p} />;
+        const BookOpen = (p) => <Icon name="BookOpen" {...p} />;
+        const MessageSquare = (p) => <Icon name="MessageSquare" {...p} />;
+        const Star = (p) => <Icon name="Star" {...p} />;
+        const User = (p) => <Icon name="User" {...p} />;
+        const Search = (p) => <Icon name="Search" {...p} />;
+        const Bell = (p) => <Icon name="Bell" {...p} />;
+        const Menu = (p) => <Icon name="Menu" {...p} />;
+        const X = (p) => <Icon name="X" {...p} />;
+        const MapPin = (p) => <Icon name="MapPin" {...p} />;
+        const Clock = (p) => <Icon name="Clock" {...p} />;
+        const ThumbsUp = (p) => <Icon name="ThumbsUp" {...p} />;
+        const MessageCircle = (p) => <Icon name="MessageCircle" {...p} />;
+        const Award = (p) => <Icon name="Award" {...p} />;
+        const GraduationCap = (p) => <Icon name="GraduationCap" {...p} />;
+        const Building = (p) => <Icon name="Building" {...p} />;
+        const ChevronRight = (p) => <Icon name="ChevronRight" {...p} />;
+        const LayoutGrid = (p) => <Icon name="LayoutGrid" {...p} />;
+        const TrendingUp = (p) => <Icon name="TrendingUp" {...p} />;
+        const Users = (p) => <Icon name="Users" {...p} />;
+        const Bookmark = (p) => <Icon name="Bookmark" {...p} />;
+        const Filter = (p) => <Icon name="Filter" {...p} />;
+
+        // --- MOCK DATA ---
+        const MOCK_USER = {
+          name: 'Lucía Fernández',
+          role: 'Docente de Secundaria',
+          specialty: 'Ciencias Sociales',
+          experience: '5 años',
+          profileCompletion: 85,
+          avatar: 'LF',
+          connections: 342,
+          reputation: 4.9
+        };
+
+        const MOCK_JOBS = [
+          { id: 1, title: 'Profesor de Matemáticas', institution: 'Colegio San Ignacio', location: 'Lima, Perú', type: 'Tiempo Completo', salary: 'S/ 2,500 - S/ 3,000', posted: '2d', tags: ['Secundaria', 'Presencial'], urgent: true },
+          { id: 2, title: 'Docente de Inglés Nativo', institution: 'IE Newton', location: 'Arequipa, Perú', type: 'Medio Tiempo', salary: 'S/ 1,500', posted: '5h', tags: ['Bilingüe', 'Primaria'], urgent: false },
+          { id: 3, title: 'Coordinador Pedagógico', institution: 'Innova Schools', location: 'Trujillo, Perú', type: 'Tiempo Completo', salary: 'S/ 3,500+', posted: '1s', tags: ['Liderazgo', 'Innovación'], urgent: false },
+          { id: 4, title: 'Maestra de Inicial', institution: 'Nido Los Angelitos', location: 'Lima, Perú', type: 'Tiempo Completo', salary: 'S/ 1,800', posted: '3d', tags: ['Estimulación', 'Presencial'], urgent: false },
+        ];
+
+        const MOCK_COURSES = [
+          { id: 1, title: 'IA Generativa para Docentes', provider: 'EduTech Academy', duration: '40h', rating: 4.9, students: '1.2k', color: 'bg-emerald-500' },
+          { id: 2, title: 'Inclusión en el Aula Diversa', provider: 'Minedu', duration: '60h', rating: 4.8, students: '3.4k', color: 'bg-amber-500' },
+          { id: 3, title: 'Gamificación en Ciencias', provider: 'ProfeTrabajo', duration: '20h', rating: 4.7, students: '850', color: 'bg-teal-600' },
+          { id: 4, title: 'Gestión de Emociones', provider: 'Inst. Pedagógico', duration: '30h', rating: 4.6, students: '2.1k', color: 'bg-rose-500' },
+        ];
+
+        const MOCK_FORUMS = [
+          { id: 1, author: 'María G.', avatar: 'MG', title: '¿Dinámicas contra el bullying (8-10 años)?', content: 'He notado un incremento en casos de exclusión. ¿Qué dinámicas grupales recomiendan?', replies: 24, likes: 56, tags: ['Primaria', 'Convivencia'] },
+          { id: 2, author: 'Carlos M.', avatar: 'CM', title: 'ChatGPT en rúbricas de evaluación', content: '¿Deberíamos prohibirlo o integrarlo? Me gustaría conocer sus experiencias.', replies: 89, likes: 112, tags: ['Tecnología', 'Debate'] },
+          { id: 3, author: 'Ana S.', avatar: 'AS', title: 'Materiales para estudiantes con TEA', content: 'Comparto un drive con recursos gratuitos que he estado utilizando este semestre.', replies: 15, likes: 45, tags: ['Inclusión', 'Recursos'] },
+        ];
+
+        const MOCK_INSTITUTIONS = [
+          { id: 1, name: 'Colegio San Ignacio', type: 'Privado', rating: 4.5, reviews: 128, topReview: '"Excelente clima laboral y oportunidades de capacitación constante."' },
+          { id: 2, name: 'IE Melitón Carvajal', type: 'Público', rating: 3.8, reviews: 342, topReview: '"Mucha estabilidad, pero los procesos administrativos son lentos."' },
+          { id: 3, name: 'Innova Schools', type: 'Privado', rating: 4.2, reviews: 512, topReview: '"Mucha tecnología y metodología moderna, el ritmo es exigente."' },
+        ];
+
+        // --- COMPONENTS ---
+
+        const TopNavbar = ({ activeTab, setActiveTab }) => {
+          const [isOpen, setIsOpen] = useState(false);
+          const navLinks = [
+            { id: 'home', label: 'Inicio', icon: LayoutGrid },
+            { id: 'jobs', label: 'Empleos', icon: Briefcase },
+            { id: 'courses', label: 'Cursos', icon: BookOpen },
+            { id: 'forums', label: 'Comunidad', icon: MessageSquare },
+            { id: 'institutions', label: 'Colegios', icon: Building },
+          ];
+
+          return (
+            <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-gray-100 shadow-sm">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex justify-between items-center h-16">
+                  {/* Logo */}
+                  <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('home')}>
+                    <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-2 rounded-xl shadow-sm">
+                      <GraduationCap className="h-6 w-6 text-white" />
+                    </div>
+                    <span className="text-xl font-black tracking-tight text-gray-900 hidden sm:block">
+                      PROFE<span className="text-emerald-600">TRABAJO</span>
+                    </span>
+                  </div>
+
+                  {/* Desktop Nav */}
+                  <div className="hidden md:flex items-center space-x-1 bg-gray-50/50 p-1 rounded-2xl border border-gray-100">
+                    {navLinks.map((link) => {
+                      const IconComponent = link.icon;
+                      const isActive = activeTab === link.id;
+                      return (
+                        <button
+                          key={link.id}
+                          onClick={() => setActiveTab(link.id)}
+                          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                            isActive 
+                              ? 'bg-white text-emerald-700 shadow-sm border border-gray-100/50' 
+                              : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100/50'
+                          }`}
+                        >
+                          <IconComponent className={`h-4 w-4 ${isActive ? 'text-emerald-500' : ''}`} />
+                          {link.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right Actions */}
+                  <div className="flex items-center gap-3">
+                    <button className="hidden sm:flex bg-gray-50 p-2.5 rounded-full text-gray-500 hover:bg-gray-100 transition-colors">
+                      <Search className="h-5 w-5" />
+                    </button>
+                    <button className="relative bg-gray-50 p-2.5 rounded-full text-gray-500 hover:bg-gray-100 transition-colors">
+                      <Bell className="h-5 w-5" />
+                      <span className="absolute top-2 right-2.5 block h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
+                    </button>
+                    <div className="h-10 w-10 rounded-full bg-emerald-100 border-2 border-white shadow-sm flex items-center justify-center text-emerald-700 font-bold cursor-pointer">
+                      {MOCK_USER.avatar}
+                    </div>
+                    {/* Mobile Menu Button */}
+                    <button className="md:hidden p-2 text-gray-500" onClick={() => setIsOpen(!isOpen)}>
+                      {isOpen ? <X /> : <Menu />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile Nav */}
+              {isOpen && (
+                <div className="md:hidden absolute top-16 left-0 w-full bg-white border-b border-gray-100 shadow-lg py-4 px-4 flex flex-col gap-2">
+                  {navLinks.map((link) => {
+                    const IconComponent = link.icon;
+                    const isActive = activeTab === link.id;
+                    return (
+                      <button
+                        key={link.id}
+                        onClick={() => { setActiveTab(link.id); setIsOpen(false); }}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold ${
+                          isActive ? 'bg-emerald-50 text-emerald-700' : 'text-gray-600'
+                        }`}
+                      >
+                        <IconComponent className="h-5 w-5" /> {link.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </nav>
+          );
+        };
+
+        // --- VIEWS ---
+
+        const HomeBentoView = ({ setActiveTab }) => (
+          <div className="max-w-7xl mx-auto animate-fadeIn space-y-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 py-6">
+              <div>
+                <h1 className="text-3xl font-black text-gray-900">¡Hola, {MOCK_USER.name.split(' ')[0]}! 👋</h1>
+                <p className="text-gray-500 mt-1 font-medium">Aquí tienes el resumen de tu red profesional hoy.</p>
+              </div>
+              <button className="bg-gray-900 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md hover:bg-gray-800 transition-all flex items-center gap-2">
+                <Award className="h-4 w-4 text-amber-400" /> Mejorar mi perfil
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="col-span-1 md:col-span-2 lg:col-span-2 bg-gradient-to-br from-emerald-600 to-teal-800 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between min-h-[250px]">
+                <div className="absolute top-0 right-0 p-8 opacity-10">
+                  <GraduationCap className="h-48 w-48" />
+                </div>
+                <div className="relative z-10 flex items-center gap-4 mb-6">
+                  <div className="h-20 w-20 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-black shadow-inner">
+                    {MOCK_USER.avatar}
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold">{MOCK_USER.name}</h2>
+                    <p className="text-emerald-100 font-medium">{MOCK_USER.role}</p>
+                  </div>
+                </div>
+                <div className="relative z-10 flex gap-6 bg-white/10 p-4 rounded-2xl backdrop-blur-sm border border-white/20">
+                  <div>
+                    <p className="text-emerald-100 text-sm">Completado</p>
+                    <p className="text-xl font-bold">{MOCK_USER.profileCompletion}%</p>
+                  </div>
+                  <div className="w-px bg-white/20"></div>
+                  <div>
+                    <p className="text-emerald-100 text-sm">Colegas</p>
+                    <p className="text-xl font-bold">{MOCK_USER.connections}</p>
+                  </div>
+                  <div className="w-px bg-white/20"></div>
+                  <div>
+                    <p className="text-emerald-100 text-sm">Reputación</p>
+                    <p className="text-xl font-bold flex items-center gap-1">{MOCK_USER.reputation} <Star className="h-4 w-4 fill-amber-400 text-amber-400" /></p>
+                  </div>
+                </div>
+              </div>
+
+              <div 
+                onClick={() => setActiveTab('jobs')}
+                className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 cursor-pointer hover:shadow-md transition-all group flex flex-col justify-between"
+              >
+                <div className="bg-blue-50 w-12 h-12 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <Briefcase className="h-6 w-6 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-1">Nuevos Empleos</h3>
+                  <p className="text-gray-500 text-sm">12 ofertas coinciden con tu perfil hoy.</p>
+                </div>
+                <div className="mt-4 flex items-center text-blue-600 text-sm font-bold">
+                  Ver ofertas <ChevronRight className="h-4 w-4 ml-1" />
+                </div>
+              </div>
+
+              <div 
+                onClick={() => setActiveTab('forums')}
+                className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 cursor-pointer hover:shadow-md transition-all group flex flex-col justify-between"
+              >
+                <div className="bg-amber-50 w-12 h-12 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <MessageSquare className="h-6 w-6 text-amber-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-1">Comunidad</h3>
+                  <p className="text-gray-500 text-sm">Tienes 3 respuestas en tus foros.</p>
+                </div>
+                <div className="mt-4 flex items-center text-amber-600 text-sm font-bold">
+                  Ir a debates <ChevronRight className="h-4 w-4 ml-1" />
+                </div>
+              </div>
+
+              <div className="col-span-1 md:col-span-2 lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-emerald-500" /> Continuar aprendiendo
+                  </h3>
+                  <button onClick={() => setActiveTab('courses')} className="text-sm font-bold text-emerald-600 hover:text-emerald-700">Ver catálogo</button>
+                </div>
+                <div className="bg-gray-50 rounded-2xl p-4 flex items-center gap-4 border border-gray-100">
+                  <div className="bg-teal-600 h-16 w-16 rounded-xl flex items-center justify-center shrink-0 shadow-inner">
+                    <Award className="h-8 w-8 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-gray-900">Gamificación en Ciencias</h4>
+                    <p className="text-sm text-gray-500 mb-2">Módulo 3: Creación de recompensas</p>
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                      <div className="bg-teal-500 h-2.5 rounded-full" style={{ width: '65%' }}></div>
+                    </div>
+                  </div>
+                  <button className="bg-white border border-gray-200 p-3 rounded-xl hover:bg-gray-50 shadow-sm">
+                    <ChevronRight className="h-5 w-5 text-gray-600" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="col-span-1 md:col-span-1 lg:col-span-2 bg-[#1e293b] rounded-3xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
+                <div className="absolute -right-10 -bottom-10 opacity-20">
+                  <Building className="h-64 w-64" />
+                </div>
+                <div className="relative z-10">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-bold mb-4 backdrop-blur-md border border-white/10">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> Institución Destacada
+                  </div>
+                  <h3 className="text-2xl font-bold mb-1">Innova Schools</h3>
+                  <p className="text-gray-400 text-sm mb-4">512 opiniones de docentes</p>
+                  <p className="text-gray-300 italic text-sm">"Mucha tecnología y metodología moderna..."</p>
+                </div>
+                <button 
+                  onClick={() => setActiveTab('institutions')}
+                  className="relative z-10 mt-6 bg-white text-slate-900 px-4 py-2.5 rounded-xl font-bold text-sm w-fit hover:bg-gray-100 transition-colors"
+                >
+                  Explorar Directorio
+                </button>
+              </div>
+
+            </div>
+          </div>
+        );
+
+        const JobsView = () => (
+          <div className="max-w-7xl mx-auto animate-fadeIn">
+            <div className="flex flex-col md:flex-row gap-8">
+              <div className="w-full md:w-72 shrink-0 space-y-6">
+                <div>
+                  <h2 className="text-3xl font-black text-gray-900 mb-2">Empleos</h2>
+                  <p className="text-gray-500 font-medium text-sm">Encuentra tu próximo reto docente.</p>
+                </div>
+
+                <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-gray-900">Filtros</h3>
+                    <Filter className="h-4 w-4 text-gray-400" />
+                  </div>
+                  
+                  <div className="space-y-5">
+                    <div>
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 block">Búsqueda</label>
+                      <div className="relative">
+                        <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <input type="text" placeholder="Cargo, colegio..." className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 block">Nivel</label>
+                      <div className="space-y-2">
+                        {['Inicial', 'Primaria', 'Secundaria', 'Superior'].map((nivel, i) => (
+                          <label key={nivel} className="flex items-center gap-3 cursor-pointer group">
+                            <div className="w-5 h-5 rounded border border-gray-300 flex items-center justify-center group-hover:border-emerald-500 transition-colors">
+                              <input type="checkbox" className="hidden" defaultChecked={i===2} />
+                              {i===2 && <div className="w-3 h-3 bg-emerald-500 rounded-sm"></div>}
+                            </div>
+                            <span className="text-sm font-medium text-gray-700">{nivel}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 space-y-4">
+                <div className="flex justify-between items-center mb-4">
+                  <span className="text-gray-500 font-medium">{MOCK_JOBS.length} empleos encontrados</span>
+                  <select className="bg-transparent text-gray-900 font-bold outline-none cursor-pointer">
+                    <option>Más recientes</option>
+                    <option>Mayor salario</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {MOCK_JOBS.map((job) => (
+                    <div key={job.id} className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-emerald-100 transition-all flex flex-col justify-between group">
+                      <div>
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
+                            <Building className="h-6 w-6 text-gray-600" />
+                          </div>
+                          <button className="text-gray-300 hover:text-amber-400 transition-colors">
+                            <Bookmark className="h-5 w-5" />
+                          </button>
+                        </div>
+                        
+                        <div className="mb-4">
+                          {job.urgent && (
+                            <span className="inline-block px-2.5 py-1 bg-red-50 text-red-600 text-xs font-bold rounded-lg mb-2">URGENTE</span>
+                          )}
+                          <h3 className="text-lg font-bold text-gray-900 leading-tight group-hover:text-emerald-600 transition-colors">
+                            {job.title}
+                          </h3>
+                          <p className="text-gray-500 text-sm mt-1">{job.institution}</p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 mb-6">
+                          <span className="px-3 py-1 bg-gray-50 rounded-lg text-xs font-semibold text-gray-600 flex items-center gap-1">
+                            <MapPin className="h-3 w-3" /> {job.location}
+                          </span>
+                          <span className="px-3 py-1 bg-emerald-50 rounded-lg text-xs font-semibold text-emerald-700">
+                            {job.type}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-50">
+                        <div>
+                          <p className="text-sm font-black text-gray-900">{job.salary}</p>
+                          <p className="text-xs text-gray-400">Hace {job.posted}</p>
+                        </div>
+                        <button className="bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors">
+                          Postular
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+        const CoursesView = () => (
+          <div className="max-w-7xl mx-auto animate-fadeIn space-y-8">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <h1 className="text-4xl font-black text-gray-900 mb-4">Sube de nivel tu enseñanza</h1>
+              <p className="text-lg text-gray-500 font-medium">Capacitaciones prácticas, certificadas y diseñadas para la educación moderna.</p>
+              <div className="mt-6 flex max-w-md mx-auto relative shadow-sm rounded-2xl overflow-hidden">
+                <input type="text" placeholder="¿Qué quieres aprender hoy?" className="w-full pl-5 pr-12 py-4 bg-white border-0 outline-none text-gray-900" />
+                <button className="absolute right-2 top-2 bottom-2 bg-emerald-500 text-white px-4 rounded-xl hover:bg-emerald-600 transition-colors">
+                  <Search className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-3 overflow-x-auto pb-2 justify-center hide-scrollbar">
+              {['Todos', 'Pedagogía', 'Tecnología', 'Inclusión', 'Liderazgo'].map((cat, i) => (
+                <button key={cat} className={`px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all ${i === 0 ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}>
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {MOCK_COURSES.map((course) => (
+                <div key={course.id} className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer flex flex-col">
+                  <div className={`h-40 ${course.color} p-6 flex flex-col justify-between relative`}>
+                    <div className="bg-white/20 backdrop-blur-md w-fit px-3 py-1 rounded-lg text-white text-xs font-bold border border-white/20">
+                      {course.duration}
+                    </div>
+                    <BookOpen className="absolute -bottom-4 -right-4 h-24 w-24 text-white opacity-20" />
+                  </div>
+                  <div className="p-6 flex flex-col flex-1">
+                    <h3 className="font-black text-lg text-gray-900 leading-tight mb-2">{course.title}</h3>
+                    <p className="text-sm text-gray-500 font-medium mb-4">{course.provider}</p>
+                    
+                    <div className="mt-auto flex items-center justify-between">
+                      <div className="flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-lg">
+                        <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                        <span className="text-xs font-bold text-amber-700">{course.rating}</span>
+                      </div>
+                      <span className="text-xs font-semibold text-gray-400 flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" /> {course.students}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+        const ForumsView = () => (
+          <div className="max-w-5xl mx-auto animate-fadeIn">
+            <div className="bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-8 mb-8 text-white flex flex-col md:flex-row justify-between items-center shadow-lg">
+              <div className="mb-4 md:mb-0">
+                <h1 className="text-3xl font-black mb-2">Comunidad Docente</h1>
+                <p className="text-amber-100 font-medium">Comparte, debate y crece junto a miles de colegas.</p>
+              </div>
+              <button className="bg-white text-orange-600 px-6 py-3 rounded-2xl font-black shadow-md hover:scale-105 transition-transform flex items-center gap-2 w-full md:w-auto justify-center">
+                <MessageSquare className="h-5 w-5" /> Iniciar Debate
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {MOCK_FORUMS.map((post) => (
+                <div key={post.id} className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                  <div className="flex gap-4 items-start">
+                    <div className="h-12 w-12 rounded-2xl bg-gray-100 flex items-center justify-center font-black text-gray-500 shrink-0 border border-gray-200">
+                      {post.avatar}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-2 gap-2">
+                        <h2 className="text-lg font-black text-gray-900 hover:text-amber-600 cursor-pointer">{post.title}</h2>
+                        <span className="text-xs font-bold text-gray-400 shrink-0">hace 2 horas</span>
+                      </div>
+                      <p className="text-gray-600 text-sm mb-4 line-clamp-2">{post.content}</p>
+                      
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex gap-2">
+                          {post.tags.map(tag => (
+                            <span key={tag} className="px-3 py-1 bg-gray-50 rounded-lg text-xs font-bold text-gray-500 border border-gray-100">
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-4 text-sm font-bold text-gray-500">
+                          <button className="flex items-center gap-1.5 hover:text-amber-500 transition-colors">
+                            <ThumbsUp className="h-4 w-4" /> {post.likes}
+                          </button>
+                          <button className="flex items-center gap-1.5 hover:text-amber-500 transition-colors">
+                            <MessageCircle className="h-4 w-4" /> {post.replies}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+        const InstitutionsView = () => (
+          <div className="max-w-6xl mx-auto animate-fadeIn">
+            <div className="text-center mb-10">
+              <h1 className="text-4xl font-black text-gray-900 mb-4">Rankings Reales</h1>
+              <p className="text-lg text-gray-500 font-medium">Descubre cómo es realmente trabajar en estos colegios, evaluado por docentes.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="bg-emerald-50 rounded-3xl p-8 border-2 border-dashed border-emerald-200 flex flex-col justify-center items-center text-center hover:bg-emerald-100/50 transition-colors cursor-pointer">
+                <div className="bg-white p-4 rounded-2xl shadow-sm mb-4">
+                  <Star className="h-8 w-8 text-emerald-500" />
+                </div>
+                <h3 className="text-xl font-black text-gray-900 mb-2">Evalúa tu Colegio</h3>
+                <p className="text-gray-600 text-sm mb-6">Tu opinión anónima ayuda a crear un entorno laboral más transparente.</p>
+                <button className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-md w-full hover:bg-emerald-700 transition-colors">
+                  Dejar una reseña
+                </button>
+              </div>
+
+              {MOCK_INSTITUTIONS.map((inst) => (
+                <div key={inst.id} className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col">
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="h-14 w-14 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center shrink-0">
+                      <Building className="h-7 w-7 text-gray-400" />
+                    </div>
+                    <div className="bg-gray-900 text-white px-3 py-1.5 rounded-xl flex items-center gap-1 font-black shadow-sm">
+                      {inst.rating} <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    </div>
+                  </div>
+                  
+                  <h3 className="text-xl font-black text-gray-900 mb-1">{inst.name}</h3>
+                  <p className="text-sm font-bold text-gray-400 mb-4">{inst.type} • {inst.reviews} reseñas</p>
+                  
+                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex-1 relative mt-auto">
+                    <MessageCircle className="absolute top-4 right-4 h-4 w-4 text-gray-300" />
+                    <p className="text-sm font-medium text-gray-600 italic pr-6">{inst.topReview}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+        function ProfeTrabajoApp() {
+          const [activeTab, setActiveTab] = useState('home');
+
+          const renderContent = () => {
+            switch (activeTab) {
+              case 'home': return <HomeBentoView setActiveTab={setActiveTab} />;
+              case 'jobs': return <JobsView />;
+              case 'courses': return <CoursesView />;
+              case 'forums': return <ForumsView />;
+              case 'institutions': return <InstitutionsView />;
+              default: return <HomeBentoView setActiveTab={setActiveTab} />;
+            }
+          };
+
+          return (
+            <div>
+              <TopNavbar activeTab={activeTab} setActiveTab={setActiveTab} />
+              <main className="px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+                {renderContent()}
+              </main>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ProfeTrabajoApp />);
+    </script>
+</body>
+</html>
